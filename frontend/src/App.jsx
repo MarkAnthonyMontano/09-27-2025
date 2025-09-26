@@ -72,6 +72,12 @@ import AdminDashboard3 from './components/AdminDashboard3';
 import AdminDashboard4 from './components/AdminDashboard4';
 import AdminDashboard5 from './components/AdminDashboard5';
 
+import StudentDashboard1 from './components/StudentDashboard1';
+import StudentDashboard2 from './components/StudentDashboard2';
+import StudentDashboard3 from './components/StudentDashboard3';
+import StudentDashboard4 from './components/StudentDashboard4';
+import StudentDashboard5 from './components/StudentDashboard5';
+
 import SuperAdminDashboard1 from './components/SuperAdminDashboard1';
 import SuperAdminDashboard2 from './components/SuperAdminDashboard2';
 import SuperAdminDashboard3 from './components/SuperAdminDashboard3';
@@ -267,6 +273,13 @@ function App() {
               <Route path="/admin_dashboard3" element={<ProtectedRoute><AdminDashboard3 /></ProtectedRoute>} />
               <Route path="/admin_dashboard4" element={<ProtectedRoute><AdminDashboard4 /></ProtectedRoute>} />
               <Route path="/admin_dashboard5" element={<ProtectedRoute><AdminDashboard5 /></ProtectedRoute>} />
+
+
+              <Route path="/student_dashboard1" element={<ProtectedRoute><StudentDashboard1 allowedRoles={'student'}/></ProtectedRoute>} />
+              <Route path="/student_dashboard2" element={<ProtectedRoute><StudentDashboard2 allowedRoles={'student'}/></ProtectedRoute>} />
+              <Route path="/student_dashboard3" element={<ProtectedRoute><StudentDashboard3 allowedRoles={'student'}/></ProtectedRoute>} />
+              <Route path="/student_dashboard4" element={<ProtectedRoute><StudentDashboard4 allowedRoles={'student'}/></ProtectedRoute>} />
+              <Route path="/student_dashboard5" element={<ProtectedRoute><StudentDashboard5 allowedRoles={'student'}/></ProtectedRoute>} />
 
               <Route path="/super_admin_dashboard1" element={<ProtectedRoute><SuperAdminDashboard1 /></ProtectedRoute>} />
               <Route path="/super_admin_dashboard2" element={<ProtectedRoute><SuperAdminDashboard2 /></ProtectedRoute>} />

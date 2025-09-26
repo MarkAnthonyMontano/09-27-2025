@@ -5,39 +5,38 @@ import EaristLogo from "../assets/EaristLogo.png";
 import EaristLogoBW from "../assets/earistblackandwhite.png";
 import "../styles/Print.css";
 
+// ✅ Accept personId as a prop
+const ExamPermit = ({ personId }) => {
+    const divToPrintRef = useRef(null);
+    const [person, setPerson] = useState(null);
+    const [examSchedule, setExamSchedule] = useState(null);
+    const [curriculumOptions, setCurriculumOptions] = useState([]);
+    const [printed, setPrinted] = useState(false);
 
-const ExamPermit = () => {
+    // ✅ First data fetch
     useEffect(() => {
-        const person_id = localStorage.getItem("person_id");
-        if (!person_id) return;
+        const pid = personId || localStorage.getItem("person_id");
+        if (!pid) return;
 
         const fetchData = async () => {
             try {
                 // Fetch person
-                const res = await axios.get(`http://localhost:5000/api/person/${person_id}`);
+                const res = await axios.get(`http://localhost:5000/api/person/${pid}`);
                 let personData = res.data;
 
                 // Fetch applicant number separately
-                const applicantRes = await axios.get(`http://localhost:5000/api/applicant_number/${person_id}`);
+                const applicantRes = await axios.get(`http://localhost:5000/api/applicant_number/${pid}`);
                 if (applicantRes.data?.applicant_number) {
                     personData.applicant_number = applicantRes.data.applicant_number;
                 }
 
                 setPerson(personData);
 
-                // Fetch exam schedule
-                if (applicantRes.data?.applicant_number) {
-                    const schedRes = await axios.get(
-                        `http://localhost:5000/api/exam-schedule/${applicantRes.data.applicant_number}`
-                    );
-                    setExamSchedule(schedRes.data);
-                }
-
-                // After fetching applicantRes
+                // ✅ Check verification + schedule
                 if (applicantRes.data?.applicant_number) {
                     const applicant_number = applicantRes.data.applicant_number;
 
-                    // ✅ Check if applicant is verified
+                    // Verify documents
                     const verifyRes = await axios.get(`http://localhost:5000/api/verified-exam-applicants`);
                     const verified = verifyRes.data.some(a => a.applicant_id === applicant_number);
 
@@ -46,13 +45,12 @@ const ExamPermit = () => {
                         return;
                     }
 
-                    // Fetch exam schedule only if verified
+                    // Fetch exam schedule
                     const schedRes = await axios.get(
                         `http://localhost:5000/api/exam-schedule/${applicant_number}`
                     );
                     setExamSchedule(schedRes.data);
                 }
-
 
                 // Fetch programs
                 const progRes = await axios.get(`http://localhost:5000/api/applied_program`);
@@ -64,24 +62,20 @@ const ExamPermit = () => {
         };
 
         fetchData();
-    }, []);
+    }, [personId]);
 
-    const divToPrintRef = useRef(null);
-    const [person, setPerson] = useState(null);
-    const [examSchedule, setExamSchedule] = useState(null);
-    const [curriculumOptions, setCurriculumOptions] = useState([]);
-
+    // ✅ Secondary fetch for updates
     useEffect(() => {
-        const person_id = localStorage.getItem("person_id");
-        if (!person_id) return;
+        const pid = personId || localStorage.getItem("person_id");
+        if (!pid) return;
 
         // fetch person
-        axios.get(`http://localhost:5000/api/person/${person_id}`)
+        axios.get(`http://localhost:5000/api/person/${pid}`)
             .then(async (res) => {
                 let personData = res.data;
 
                 // fetch applicant_number separately
-                const applicantRes = await axios.get(`http://localhost:5000/api/applicant_number/${person_id}`);
+                const applicantRes = await axios.get(`http://localhost:5000/api/applicant_number/${pid}`);
                 if (applicantRes.data?.applicant_number) {
                     personData.applicant_number = applicantRes.data.applicant_number;
                 }
@@ -92,7 +86,7 @@ const ExamPermit = () => {
 
         // fetch applicant number then schedule
         axios
-            .get(`http://localhost:5000/api/applicant_number/${person_id}`)
+            .get(`http://localhost:5000/api/applicant_number/${pid}`)
             .then((res) => {
                 const applicant_number = res.data?.applicant_number;
                 if (applicant_number) {
@@ -109,9 +103,7 @@ const ExamPermit = () => {
             .get(`http://localhost:5000/api/applied_program`)
             .then((res) => setCurriculumOptions(res.data))
             .catch((err) => console.error(err));
-    }, []);
-
-    const [printed, setPrinted] = useState(false);
+    }, [personId]);
 
 
     if (!person) return <div>Loading Exam Permit...</div>;

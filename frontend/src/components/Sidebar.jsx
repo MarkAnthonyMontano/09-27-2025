@@ -20,6 +20,11 @@ import { HistoryOutlined } from "@mui/icons-material";
 import "../styles/SideBar.css";
 import { Avatar, Typography } from "@mui/material";
 import axios from "axios";
+import EventNoteIcon from "@mui/icons-material/EventNote";
+import GradeIcon from "@mui/icons-material/Grade";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import PersonIcon from "@mui/icons-material/Person";
+
 
 const SideBar = ({ setIsAuthenticated }) => {
   const navigate = useNavigate();
@@ -186,11 +191,10 @@ const SideBar = ({ setIsAuthenticated }) => {
           <>
             <Link to="/dashboard">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded button-hover ${
-                  location.pathname === "/dashboard"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded button-hover ${location.pathname === "/dashboard"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Dashboard />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -201,11 +205,10 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             <Link to="/admission_dashboard">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/admission_dashboard"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/admission_dashboard"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Business />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -216,11 +219,10 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             <Link to="/course_management">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/course_management"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/course_management"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <LibraryBooks />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -231,11 +233,10 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             <Link to="/department_dashboard">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/department_dashboard"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/department_dashboard"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Apartment />
                 <span className="pl-4 p-2 px-0 mr-2 pointer-events-none">
@@ -246,11 +247,10 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             <Link to="/system_dashboard">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/system_dashboard"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/system_dashboard"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Settings />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -261,11 +261,10 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             <Link to="/account_dashboard">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/account_dashboard"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/account_dashboard"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <People />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -289,11 +288,10 @@ const SideBar = ({ setIsAuthenticated }) => {
             <Link to="/applicant_dashboard">
               <li
                 className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover 
-          ${
-            location.pathname.startsWith("/applicant_dashboard")
-              ? "bg-maroon-500 text-white"
-              : ""
-          }`}
+          ${location.pathname.startsWith("/applicant_dashboard")
+                    ? "bg-maroon-500 text-white"
+                    : ""
+                  }`}
               >
                 <DashboardIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -304,17 +302,15 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             {/* Applicant Form */}
             <Link
-              to={`/dashboard/${
-                JSON.parse(localStorage.getItem("dashboardKeys"))?.step1 || ""
-              }`}
+              to={`/dashboard/${JSON.parse(localStorage.getItem("dashboardKeys"))?.step1 || ""
+                }`}
             >
               <li
                 className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover 
-          ${
-            location.pathname.startsWith("/dashboard/")
-              ? "bg-maroon-500 text-white"
-              : ""
-          }`}
+          ${location.pathname.startsWith("/dashboard/")
+                    ? "bg-maroon-500 text-white"
+                    : ""
+                  }`}
               >
                 <AssignmentIndIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -327,11 +323,10 @@ const SideBar = ({ setIsAuthenticated }) => {
             <Link to="/requirements_uploader">
               <li
                 className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover 
-          ${
-            location.pathname.startsWith("/requirements_uploader")
-              ? "bg-maroon-500 text-white"
-              : ""
-          }`}
+          ${location.pathname.startsWith("/requirements_uploader")
+                    ? "bg-maroon-500 text-white"
+                    : ""
+                  }`}
               >
                 <CloudUploadIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -344,11 +339,10 @@ const SideBar = ({ setIsAuthenticated }) => {
             <Link to="/applicant_reset_password">
               <li
                 className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover 
-          ${
-            location.pathname.startsWith("/applicant_reset_password")
-              ? "bg-maroon-500 text-white"
-              : ""
-          }`}
+          ${location.pathname.startsWith("/applicant_reset_password")
+                    ? "bg-maroon-500 text-white"
+                    : ""
+                  }`}
               >
                 <LockResetIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -363,11 +357,10 @@ const SideBar = ({ setIsAuthenticated }) => {
           <>
             <Link to="/faculty_dashboard">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded button-hover ${
-                  location.pathname === "/faculty_dashboard"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded button-hover ${location.pathname === "/faculty_dashboard"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Dashboard />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -378,11 +371,10 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             <Link to="/grading_sheet">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/grading_sheet"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/grading_sheet"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Business />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -393,11 +385,10 @@ const SideBar = ({ setIsAuthenticated }) => {
 
             <Link to="/faculty_masterlist">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/faculty_masterlist"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/faculty_masterlist"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Business />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -407,11 +398,10 @@ const SideBar = ({ setIsAuthenticated }) => {
             </Link>
             <Link to="/faculty_workload">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/faculty_workload"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/faculty_workload"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Business />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -421,11 +411,10 @@ const SideBar = ({ setIsAuthenticated }) => {
             </Link>
             <Link to="/faculty_evaluation">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/faculty_evaluation"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/faculty_evaluation"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <Business />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -435,11 +424,10 @@ const SideBar = ({ setIsAuthenticated }) => {
             </Link>
             <Link to="/faculty_reset_password">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/faculty_reset_password"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/faculty_reset_password"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <LockResetIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
@@ -453,67 +441,81 @@ const SideBar = ({ setIsAuthenticated }) => {
           <>
             <Link to="/student_dashboard">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded button-hover ${
-                  location.pathname === "/student_dashboard"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded button-hover ${location.pathname === "/student_dashboard"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
-                <Dashboard />
+                <DashboardIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
                   Dashboard
                 </span>
               </li>
             </Link>
+
             <Link to="/student_schedule">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/student_schedule"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/student_schedule"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
-                <Dashboard />
+                <EventNoteIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
                   Schedule
                 </span>
               </li>
             </Link>
+
             <Link to="/grades_page">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/grades_page"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/grades_page"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
-                <Dashboard />
+                <GradeIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
                   Grades
                 </span>
               </li>
             </Link>
+
             <Link to="/student_faculty_evaluation">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/student_faculty_evaluation"
-                    ? "bg-maroon-500 text-white"
-                    : ""
-                }`}
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/student_faculty_evaluation"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
-                <Dashboard />
+                <AssignmentTurnedInIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">
                   Faculty Evaluation
                 </span>
               </li>
             </Link>
-            <Link to="/student_reset_password">
+
+            <Link to="/student_dashboard1">
               <li
-                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${
-                  location.pathname === "/student_reset_password"
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${/^\/student_dashboard[1-5]$/.test(location.pathname)
                     ? "bg-maroon-500 text-white"
                     : ""
-                }`}
+                  }`}
+              >
+                <PersonIcon />
+                <span className="pl-4 p-2 px-0 pointer-events-none">
+                  Student Profile
+                </span>
+              </li>
+            </Link>
+
+
+            <Link to="/student_reset_password">
+              <li
+                className={`w-full flex items-center border border-maroon-500 px-2 rounded m-2 mx-0 button-hover ${location.pathname === "/student_reset_password"
+                  ? "bg-maroon-500 text-white"
+                  : ""
+                  }`}
               >
                 <LockResetIcon />
                 <span className="pl-4 p-2 px-0 pointer-events-none">

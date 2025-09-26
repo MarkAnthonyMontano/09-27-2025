@@ -1100,6 +1100,45 @@ const Dashboard4 = (props) => {
               </Table>
             </div>
 
+                  <Modal
+                          open={examPermitModalOpen}
+                          onClose={handleCloseExamPermitModal}
+                          aria-labelledby="exam-permit-error-title"
+                          aria-describedby="exam-permit-error-description"
+                        >
+                          <Box
+                            sx={{
+                              position: "absolute",
+                              top: "50%",
+                              left: "50%",
+                              transform: "translate(-50%, -50%)",
+                              width: 400,
+                              bgcolor: "background.paper",
+                              border: "2px solid #6D2323",
+                              boxShadow: 24,
+                              p: 4,
+                              borderRadius: 2,
+                              textAlign: "center",
+                            }}
+                          >
+                            <ErrorIcon sx={{ color: "#6D2323", fontSize: 50, mb: 2 }} />
+                            <Typography id="exam-permit-error-title" variant="h6" component="h2" color="maroon">
+                              Exam Permit Notice
+                            </Typography>
+                            <Typography id="exam-permit-error-description" sx={{ mt: 2 }}>
+                              {examPermitError}
+                            </Typography>
+                            <Button
+                              onClick={handleCloseExamPermitModal}
+                              variant="contained"
+                              sx={{ mt: 3, backgroundColor: "#6D2323", "&:hover": { backgroundColor: "#8B0000" } }}
+                            >
+                              Close
+                            </Button>
+                          </Box>
+                        </Modal>
+            
+
 
 
             <Box display="flex" justifyContent="space-between" alignItems="center" mt={4}>

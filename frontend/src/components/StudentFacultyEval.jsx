@@ -160,16 +160,43 @@ const FacultyEvaluation = () => {
   return (
     <Box
       sx={{
-        p: 4,
+        p: 2,
         ml: "-2rem",
         paddingRight: 8,
         height: "calc(100vh - 150px)",
         overflowY: "auto",
       }}
     >
-      <Typography variant="h4" fontWeight={600} gutterBottom>
-        Faculty Evaluation Form
-      </Typography>
+        <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+          
+                  mb: 2,
+                  px: 2,
+                }}
+              >
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontWeight: 'bold',
+                    color: 'maroon',
+                    fontSize: '36px',
+                  }}
+                >
+                FACULTY EVALUATION FORM
+                </Typography>
+        
+              
+        
+        
+              </Box>
+              <hr style={{ border: "1px solid #ccc", width: "100%" }} />
+        
+              <br />
+        
 
       {/* Course Select */}
       <FormControl sx={{ mt: 3, minWidth: "600px" }}>
@@ -196,7 +223,7 @@ const FacultyEvaluation = () => {
 
       {/* Show questions only if professor selected */}
       {selectedProfessor && (
-        <Paper sx={{ mt: 4, p: 3 }}>
+        <Paper sx={{ mt: 4, p: 3, border: "2px solid maroon" }}>
           <Typography variant="h6" gutterBottom>
             Evaluation Questions
           </Typography>

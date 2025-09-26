@@ -193,7 +193,7 @@ const AdmissionDashboardPanel = () => {
               <CollectionsBookmark className="text-maroon-500 text-2xl" />
             </div>
             <button className="bg-white text-maroon-500 border-4 rounded-lg border-solid border-maroon-500 p-4 w-80 h-32 font-medium mr-4 mt-20 ml-8 flex items-end justify-center">
-              CLASS ROSTER
+              CLASS LIST
             </button>
           </Link>
         </div>

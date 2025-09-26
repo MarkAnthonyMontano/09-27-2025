@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { Button, Box, TextField, Container, Typography, Card, TableContainer, Paper, Table, TableHead, TableRow, TableCell, FormHelperText, FormControl, InputLabel, Select, MenuItem, Modal, FormControlLabel, Checkbox, IconButton } from "@mui/material";
 import { Link, useLocation } from "react-router-dom";
@@ -20,6 +20,7 @@ import Search from '@mui/icons-material/Search';
 import { motion } from "framer-motion";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import { FaFileExcel } from "react-icons/fa";
+import ExamPermit from "../components/ExamPermit";
 
 
 const SuperAdminDashboard1 = () => {
@@ -111,6 +112,7 @@ const SuperAdminDashboard1 = () => {
 
         window.location.href = "/login";
     }, [queryPersonId]);
+
 
     const fetchByPersonId = async (personID) => {
         try {
@@ -506,14 +508,7 @@ const SuperAdminDashboard1 = () => {
     }, [searchQuery]);
 
 
-    const links = [
-        { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
-        { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
-        { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
-        { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
-        { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
-        { to: `/admission_services?person_id=${userID}`, label: "Examination Permit" },
-    ];
+
 
     const [selectedPerson, setSelectedPerson] = useState(null);
     const [persons, setPersons] = useState([]);
@@ -563,7 +558,7 @@ const SuperAdminDashboard1 = () => {
         }
     }, [searchQuery, persons]);
 
-    
+
     // ✅ For Excel Import
     const [excelFile, setExcelFile] = useState(null);
 
@@ -600,10 +595,114 @@ const SuperAdminDashboard1 = () => {
         }
     };
 
+    const divToPrintRef = useRef();
+    const [showPrintView, setShowPrintView] = useState(false);
+
+    const printDiv = () => {
+        const divToPrint = divToPrintRef.current;
+        if (divToPrint) {
+            const newWin = window.open("", "Print-Window");
+            newWin.document.open();
+            newWin.document.write(`
+        <html>
+          <head>
+            <title>Examination Permit</title>
+            <style>
+              @page { size: A4; margin: 0; }
+              body {
+                margin: 0;
+                padding: 0;
+                display: flex;
+                margin-left: "
+                justify-content: center;
+                align-items: center;
+                min-height: 100vh;
+              }
+              .print-container {
+                width: 8.5in;
+                min-height: 11in;
+                margin: auto;
+                background: white;
+              }
+              * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            </style>
+          </head>
+          <body onload="window.print(); setTimeout(() => window.close(), 100);">
+            <div class="print-container">${divToPrint.innerHTML}</div>
+          </body>
+        </html>
+      `);
+            newWin.document.close();
+        }
+    };
+
+
+    const [examPermitError, setExamPermitError] = useState("");
+    const [examPermitModalOpen, setExamPermitModalOpen] = useState(false);
+
+    const handleCloseExamPermitModal = () => {
+        setExamPermitModalOpen(false);
+        setExamPermitError("");
+    };
+
+    const handleExamPermitClick = async () => {
+        try {
+            const res = await axios.get("http://localhost:5000/api/verified-exam-applicants");
+            const verified = res.data.some(a => a.person_id === parseInt(userID));
+
+            if (!verified) {
+                setExamPermitError("❌ You cannot print the Exam Permit until all required documents are verified.");
+                setExamPermitModalOpen(true);
+                return;
+            }
+
+            // ✅ Render permit and print
+            setShowPrintView(true);
+            setTimeout(() => {
+                printDiv();
+                setShowPrintView(false);
+            }, 500);
+        } catch (err) {
+            console.error("Error verifying exam permit eligibility:", err);
+            setExamPermitError("⚠️ Unable to check document verification status right now.");
+            setExamPermitModalOpen(true);
+        }
+    };
+
+
+    const links = [
+        { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
+        { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
+        { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
+        { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
+        { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
+        { label: "Examination Permit", onClick: handleExamPermitClick }, // ✅
+    ];
+
+
+    const [canPrintPermit, setCanPrintPermit] = useState(false);
+
+    useEffect(() => {
+        if (!userID) return;
+        axios.get("http://localhost:5000/api/verified-exam-applicants")
+            .then(res => {
+                const verified = res.data.some(a => a.person_id === parseInt(userID));
+                setCanPrintPermit(verified);
+            });
+    }, [userID]);
+
+
+
 
     // dot not alter
     return (
         <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent" }}>
+      {showPrintView && (
+  <div ref={divToPrintRef} style={{ display: "block" }}>
+    <ExamPermit personId={userID} />   {/* ✅ pass the searched person_id */}
+  </div>
+)}
+
 
             {/* Top header: DOCUMENTS SUBMITTED + Search + Import */}
             <Box
@@ -776,6 +875,7 @@ const SuperAdminDashboard1 = () => {
                     </Box>
                 </Box>
 
+                {/* Cards Section */}
                 <Box
                     sx={{
                         display: "flex",
@@ -783,14 +883,13 @@ const SuperAdminDashboard1 = () => {
                         gap: 2,
                         mt: 2,
                         pb: 1,
-
                         justifyContent: "center", // Centers all cards horizontally
                     }}
                 >
                     {links.map((lnk, i) => (
                         <motion.div
                             key={i}
-                            style={{ flex: "0 0 calc(30% - 16px)" }} // fixed width for consistent centering
+                            style={{ flex: "0 0 calc(30% - 16px)" }}
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: i * 0.1, duration: 0.4 }}
@@ -799,26 +898,31 @@ const SuperAdminDashboard1 = () => {
                                 sx={{
                                     minHeight: 60,
                                     borderRadius: 2,
-
                                     border: "2px solid #6D2323",
                                     backgroundColor: "#fff",
                                     display: "flex",
                                     flexDirection: "row",
                                     alignItems: "center",
-                                    justifyContent: "center", // Centers content inside each card
+                                    justifyContent: "center",
                                     textAlign: "center",
                                     p: 1.5,
+                                    cursor: "pointer",
                                     "&:hover": {
                                         transform: "scale(1.05)",
                                         transition: "0.3s ease-in-out",
                                     },
                                 }}
+                                onClick={() => {
+                                    if (lnk.onClick) {
+                                        lnk.onClick();       // ✅ run handler for Examination Permit
+                                    } else if (lnk.to) {
+                                        navigate(lnk.to);    // ✅ navigate if it has a `to`
+                                    }
+                                }}
                             >
                                 <PictureAsPdfIcon sx={{ fontSize: 35, color: "#6D2323", mr: 1.5 }} />
-                                <Link
-                                    to={lnk.to}
-                                    style={{
-                                        textDecoration: "none",
+                                <Typography
+                                    sx={{
                                         color: "#6D2323",
                                         fontFamily: "Arial",
                                         fontWeight: "bold",
@@ -826,12 +930,11 @@ const SuperAdminDashboard1 = () => {
                                     }}
                                 >
                                     {lnk.label}
-                                </Link>
+                                </Typography>
                             </Card>
                         </motion.div>
                     ))}
                 </Box>
-
 
 
                 <Container>
@@ -960,7 +1063,7 @@ const SuperAdminDashboard1 = () => {
                                     labelId="academic-program-label"
                                     id="academic-program-select"
                                     name="academicProgram"
-                                    value={person.academicProgram || ""}
+                                    value={person.academicProgram ?? ""}
                                     label="Academic Program"
                                     onChange={handleChange}
                                     onBlur={handleBlur}
@@ -984,7 +1087,7 @@ const SuperAdminDashboard1 = () => {
                                     labelId="classified-as-label"
                                     id="classified-as-select"
                                     name="classifiedAs"
-                                    value={person.classifiedAs || ""}
+                                    value={person.classifiedAs ?? ""}
                                     label="Classified As"
                                     onChange={handleChange}
                                     onBlur={handleBlur}
@@ -1011,7 +1114,7 @@ const SuperAdminDashboard1 = () => {
                                     labelId="applying-as-label"
                                     id="applying-as-select"
                                     name="applyingAs"
-                                    value={person.applyingAs || ""}
+                                    value={person.applyingAs ?? ""}
                                     label="Applying As"
                                     onChange={handleChange}
                                     onBlur={handleBlur}
@@ -1051,7 +1154,7 @@ const SuperAdminDashboard1 = () => {
                                             <InputLabel>Program</InputLabel>
                                             <Select
                                                 name="program"
-                                                value={person.program || ""}
+                                                value={person.program ?? ""}
                                                 onBlur={handleBlur}
                                                 onChange={handleChange}
                                                 label="Program"
@@ -1076,7 +1179,7 @@ const SuperAdminDashboard1 = () => {
                                             <InputLabel>Program 2</InputLabel>
                                             <Select
                                                 name="program2"
-                                                value={person.program2 || ""}
+                                                value={person.program2 ?? ""}
                                                 onBlur={handleBlur}
                                                 onChange={handleChange}
                                                 label="Program 2"
@@ -1101,7 +1204,7 @@ const SuperAdminDashboard1 = () => {
                                             <InputLabel>Program 3</InputLabel>
                                             <Select
                                                 name="program3"
-                                                value={person.program3 || ""}
+                                                value={person.program3 ?? ""}
                                                 onBlur={handleBlur}
                                                 onChange={handleChange}
                                                 label="Program 3"
@@ -1173,7 +1276,7 @@ const SuperAdminDashboard1 = () => {
                                     labelId="year-level-label"
                                     id="year-level-select"
                                     name="yearLevel"
-                                    value={person.yearLevel || ""}
+                                    value={person.yearLevel ?? ""}
                                     label="Year Level"
                                     onChange={handleChange}
                                     onBlur={handleBlur}
@@ -1204,7 +1307,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="last_name"
                                     required
-                                    value={person.last_name}
+                                    value={person.last_name ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     placeholder="Enter your Last Name"
@@ -1222,7 +1325,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="first_name"
                                     required
-                                    value={person.first_name}
+                                    value={person.first_name ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     placeholder="Enter your First Name"
@@ -1239,7 +1342,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="middle_name"
                                     required
-                                    value={person.middle_name}
+                                    value={person.middle_name ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     placeholder="Enter your Middle Name"
@@ -1257,7 +1360,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="extension-label"
                                         id="extension-select"
                                         name="extension"
-                                        value={person.extension || ""}
+                                        value={person.extension ?? ""}
                                         label="Extension"
                                         onChange={handleChange}
                                         onBlur={handleBlur}
@@ -1285,7 +1388,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="nickname"
                                     required
-                                    value={person.nickname}
+                                    value={person.nickname ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     placeholder="Enter your Nickname"
@@ -1304,7 +1407,7 @@ const SuperAdminDashboard1 = () => {
                                     <TextField
                                         size="small"
                                         name="height"
-                                        value={person.height}
+                                        value={person.height ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         placeholder="Enter your Height"
@@ -1329,7 +1432,7 @@ const SuperAdminDashboard1 = () => {
                                     <TextField
                                         size="small"
                                         name="weight"
-                                        value={person.weight}
+                                        value={person.weight ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         placeholder="Enter your Weight"
@@ -1358,7 +1461,7 @@ const SuperAdminDashboard1 = () => {
                                 name="lrnNumber"
                                 required={person.lrnNumber !== "No LRN Number"}
                                 label="Enter your LRN Number"
-                                value={person.lrnNumber === "No LRN Number" ? "" : person.lrnNumber || ""}
+                                value={person.lrnNumber === "No LRN Number" ? "" : person.lrnNumber ?? ""}
                                 onChange={handleChange}
                                 onBlur={handleBlur}
                                 disabled={person.lrnNumber === "No LRN Number"}
@@ -1452,7 +1555,7 @@ const SuperAdminDashboard1 = () => {
                                         size="small"
                                         label="PWD Type"
                                         name="pwdType"
-                                        value={person.pwdType || ""}
+                                        value={person.pwdType ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         required={person.pwdMember === 1}
@@ -1493,7 +1596,7 @@ const SuperAdminDashboard1 = () => {
                                         size="small"
                                         label="PWD ID"
                                         name="pwdId"
-                                        value={person.pwdId || ""}
+                                        value={person.pwdId ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         required={person.pwdMember === 1}
@@ -1544,14 +1647,14 @@ const SuperAdminDashboard1 = () => {
                                 <Typography mb={1} fontWeight="medium">
                                     Birth Place
                                 </Typography>
-                                <TextField fullWidth size="small" name="birthPlace" placeholder="Enter your Birth Place" value={person.birthPlace} required onBlur={handleBlur} onChange={handleChange} error={!!errors.birthPlace}
+                                <TextField fullWidth size="small" name="birthPlace" placeholder="Enter your Birth Place" value={person.birthPlace ?? ""} required onBlur={handleBlur} onChange={handleChange} error={!!errors.birthPlace}
                                     helperText={errors.birthPlace ? "This field is required." : ""} />
                             </Box>
                             <Box flex={1} >
                                 <Typography mb={1} fontWeight="medium">
                                     Language/Dialect Spoken
                                 </Typography>
-                                <TextField fullWidth size="small" name="languageDialectSpoken" placeholder="Enter your Language Spoken" value={person.languageDialectSpoken || ""} required onBlur={handleBlur} onChange={handleChange} error={!!errors.languageDialectSpoken}
+                                <TextField fullWidth size="small" name="languageDialectSpoken" placeholder="Enter your Language Spoken" value={person.languageDialectSpoken ?? ""} required onBlur={handleBlur} onChange={handleChange} error={!!errors.languageDialectSpoken}
                                     helperText={errors.languageDialectSpoken ? "This field is required." : ""}
                                 />
                             </Box>
@@ -1571,7 +1674,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="citizenship-label"
                                         id="citizenship"
                                         name="citizenship"
-                                        value={person.citizenship || ""}
+                                        value={person.citizenship ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         label="Citizenship" // Required for floating label
@@ -1712,7 +1815,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="religion-label"
                                         id="religion"
                                         name="religion"
-                                        value={person.religion || ""}
+                                        value={person.religion ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         label="Religion" // Enables floating label
@@ -1760,7 +1863,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="civil-status-label"
                                         id="civilStatus"
                                         name="civilStatus"
-                                        value={person.civilStatus || ""}
+                                        value={person.civilStatus ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         label="Civil Status"
@@ -1790,7 +1893,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="tribe-label"
                                         id="tribeEthnicGroup"
                                         name="tribeEthnicGroup"
-                                        value={person.tribeEthnicGroup || ""}
+                                        value={person.tribeEthnicGroup ?? ""}
                                         onChange={handleChange}
                                         onBlur={handleBlur}
                                         label="Tribe/Ethnic Group"
@@ -1870,7 +1973,7 @@ const SuperAdminDashboard1 = () => {
                                     name="cellphoneNumber"
                                     placeholder="Enter your Cellphone Number +63"
                                     required
-                                    value={person.cellphoneNumber}
+                                    value={person.cellphoneNumber ?? ""}
                                     onBlur={handleBlur}
                                     onChange={handleChange}
                                     error={!!errors.cellphoneNumber}
@@ -1888,7 +1991,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="emailAddress"
                                     required
-                                    value={person.emailAddress}
+                                    value={person.emailAddress ?? ""}
                                     placeholder="Enter your Email Address (e.g., username@gmail.com)"
                                     onBlur={handleBlur}
                                     onChange={handleChange}
@@ -1913,7 +2016,7 @@ const SuperAdminDashboard1 = () => {
                                     fullWidth
                                     size="small"
                                     name="presentStreet"
-                                    value={person.presentStreet}
+                                    value={person.presentStreet ?? ""}
                                     onBlur={handleBlur}
                                     placeholder="Enter your Present Street"
                                     onChange={handleChange}
@@ -1929,7 +2032,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="presentZipCode"
                                     placeholder="Enter your Zip Code"
-                                    value={person.presentZipCode}
+                                    value={person.presentZipCode ?? ""}
                                     onBlur={handleBlur}
                                     onChange={handleChange}
                                     error={!!errors.presentZipCode}
@@ -1946,7 +2049,7 @@ const SuperAdminDashboard1 = () => {
                                 <Select
                                     labelId="present-region-label"
                                     name="presentRegion"
-                                    value={person.presentRegion || ""}
+                                    value={person.presentRegion ?? ""}
                                     onBlur={handleBlur}
                                     onChange={(e) => {
                                         handleChange(e);
@@ -1981,7 +2084,7 @@ const SuperAdminDashboard1 = () => {
                                 <Select
                                     labelId="present-province-label"
                                     name="presentProvince"
-                                    value={person.presentProvince || ""}
+                                    value={person.presentProvince ?? ""}
                                     onBlur={handleBlur}
                                     onChange={(e) => {
                                         handleChange(e);
@@ -2018,7 +2121,7 @@ const SuperAdminDashboard1 = () => {
                                 <Select
                                     labelId="present-municipality-label"
                                     name="presentMunicipality"
-                                    value={person.presentMunicipality || ""}
+                                    value={person.presentMunicipality ?? ""}
                                     onBlur={handleBlur}
                                     onChange={(e) => {
                                         handleChange(e);
@@ -2050,7 +2153,7 @@ const SuperAdminDashboard1 = () => {
                                 <Select
                                     labelId="present-barangay-label"
                                     name="presentBarangay"
-                                    value={person.presentBarangay || ""}
+                                    value={person.presentBarangay ?? ""}
                                     onBlur={handleBlur}
                                     onChange={(e) => {
                                         handleChange(e);
@@ -2083,7 +2186,7 @@ const SuperAdminDashboard1 = () => {
                                 fullWidth
                                 size="small"
                                 name="presentDswdHouseholdNumber"
-                                value={person.presentDswdHouseholdNumber}
+                                value={person.presentDswdHouseholdNumber ?? ""}
                                 onBlur={handleBlur}
                                 onChange={handleChange}
                                 placeholder="Enter your Present DSWD Household Number"
@@ -2142,7 +2245,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="permanentStreet"
                                     placeholder="Enter your Permanent Street"
-                                    value={person.permanentStreet}
+                                    value={person.permanentStreet ?? ""}
                                     onBlur={handleBlur}
                                     onChange={handleChange}
                                     error={!!errors.permanentStreet}
@@ -2157,7 +2260,7 @@ const SuperAdminDashboard1 = () => {
                                     size="small"
                                     name="permanentZipCode"
                                     placeholder="Enter your Permanent Zip Code"
-                                    value={person.permanentZipCode}
+                                    value={person.permanentZipCode ?? ""}
                                     onBlur={handleBlur}
                                     onChange={handleChange}
                                     error={!!errors.permanentZipCode}
@@ -2176,7 +2279,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="permanent-region-label"
                                         id="permanentRegion"
                                         name="permanentRegion"
-                                        value={person.permanentRegion || ""}
+                                        value={person.permanentRegion ?? ""}
                                         label="Select Region"
                                         onBlur={handleBlur}
                                         onChange={(e) => {
@@ -2215,7 +2318,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="permanent-province-label"
                                         id="permanentProvince"
                                         name="permanentProvince"
-                                        value={person.permanentProvince || ""}
+                                        value={person.permanentProvince ?? ""}
                                         label="Select Province"
                                         onBlur={handleBlur}
                                         onChange={(e) => {
@@ -2256,7 +2359,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="permanent-municipality-label"
                                         id="permanentMunicipality"
                                         name="permanentMunicipality"
-                                        value={person.permanentMunicipality || ""}
+                                        value={person.permanentMunicipality ?? ""}
                                         label="Select Municipality"
                                         onBlur={handleBlur}
                                         onChange={(e) => {
@@ -2292,7 +2395,7 @@ const SuperAdminDashboard1 = () => {
                                         labelId="permanent-barangay-label"
                                         id="permanentBarangay"
                                         name="permanentBarangay"
-                                        value={person.permanentBarangay || ""}
+                                        value={person.permanentBarangay ?? ""}
                                         label="Select Barangay"
                                         onBlur={handleBlur}
                                         onChange={(e) => {
@@ -2328,7 +2431,7 @@ const SuperAdminDashboard1 = () => {
                                 variant="outlined"
                                 placeholder="Enter your Permanent DSWD Household Number"
                                 name="permanentDswdHouseholdNumber"
-                                value={person.permanentDswdHouseholdNumber || ""}
+                                value={person.permanentDswdHouseholdNumber ?? ""}
                                 onBlur={handleBlur}
                                 onChange={handleChange}
                                 error={!!errors.permanentDswdHouseholdNumber}
@@ -2521,6 +2624,49 @@ const SuperAdminDashboard1 = () => {
                                 </Box>
                             </Box>
                         </Modal>
+
+
+                        <Modal
+                            open={examPermitModalOpen}
+                            onClose={handleCloseExamPermitModal}
+                            aria-labelledby="exam-permit-error-title"
+                            aria-describedby="exam-permit-error-description"
+                        >
+                            <Box
+                                sx={{
+                                    position: "absolute",
+                                    top: "50%",
+                                    left: "50%",
+                                    transform: "translate(-50%, -50%)",
+                                    width: 400,
+                                    bgcolor: "background.paper",
+                                    border: "2px solid #6D2323",
+                                    boxShadow: 24,
+                                    p: 4,
+                                    borderRadius: 2,
+                                    textAlign: "center",
+                                }}
+                            >
+                                <ErrorIcon sx={{ color: "#6D2323", fontSize: 50, mb: 2 }} />
+                                <Typography id="exam-permit-error-title" variant="h6" component="h2" color="maroon">
+                                    Exam Permit Notice
+                                </Typography>
+                                <Typography id="exam-permit-error-description" sx={{ mt: 2 }}>
+                                    {examPermitError}
+                                </Typography>
+                                <Button
+                                    onClick={handleCloseExamPermitModal}
+                                    variant="contained"
+                                    sx={{ mt: 3, backgroundColor: "#6D2323", "&:hover": { backgroundColor: "#8B0000" } }}
+                                >
+                                    Close
+                                </Button>
+                            </Box>
+                        </Modal>
+
+
+
+
 
                         <Box display="flex" justifyContent="right" mt={4}>
                             {/* Previous Page Button */}

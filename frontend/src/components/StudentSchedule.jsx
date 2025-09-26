@@ -208,14 +208,41 @@ const StudentSchedule = () => {
 
     
   return (
-    <Box sx={{ p: 4, ml: '-2rem', paddingRight: 8, height: "calc(100vh - 150px)", overflowY: "auto", marginLeft: '-2rem' }}>
-      <Typography variant="h4" fontWeight={600} gutterBottom>
-        Class Schedule
-      </Typography>
-
+    <Box sx={{ p: 2, ml: '-2rem', paddingRight: 8, height: "calc(100vh - 150px)", overflowY: "auto", marginLeft: '-2rem' }}>
+   <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+         
+            mb: 2,
+            px: 2,
+          }}
+        >
+          <Typography
+            variant="h4"
+            sx={{
+              fontWeight: 'bold',
+              color: 'maroon',
+              fontSize: '36px',
+            }}
+          >
+         CLASS SCHEDULE
+          </Typography>
+  
+        
+  
+  
+        </Box>
+        <hr style={{ border: "1px solid #ccc", width: "100%" }} />
+  
+        <br />
+  
+        
       <TableContainer component={Paper} sx={{mb: 3 }}>
             <Table size="small">
-              <TableHead sx={{ backgroundColor: "maroon" }}>
+              <TableHead sx={{ backgroundColor: "maroon", border: "2px solid maroon" }}>
                 <TableRow >
                   <TableCell sx={{color: "white"}}>#</TableCell>
                   <TableCell sx={{color: "white"}}>Course Description</TableCell>
@@ -229,16 +256,17 @@ const StudentSchedule = () => {
               </TableHead>
               <TableBody>
                 {studentSchedule.map((row, index) => (
-                  <TableRow key={index}>
-                    <TableCell sx={{fontSize: "0.75rem"}}>{index + 1}</TableCell>
-                    <TableCell sx={{fontSize: "0.75rem"}}>{row.course_description}</TableCell>
-                    <TableCell sx={{fontSize: "0.75rem"}}>
+                  <TableRow key={index} style={{border: "2px solid maroon"}}>
+                    <TableCell sx={{fontSize: "0.75rem", border: "2px solid maroon"}}>{index + 1}</TableCell>
+                    <TableCell sx={{fontSize: "0.75rem", border: "2px solid maroon"}}>{row.course_description}</TableCell>
+                    <TableCell sx={{fontSize: "0.75rem", border: "2px solid maroon"}}>
                       {row.course_code}
                     </TableCell>
-                    <TableCell sx={{fontSize: "0.75rem"}}>1</TableCell>
-                    <TableCell sx={{fontSize: "0.75rem"}}>{row.lab_unit}</TableCell>
-                    <TableCell sx={{fontSize: "0.75rem"}}>{row.course_unit}</TableCell>
-                    <TableCell sx={{fontSize: "0.75rem"}}>
+                    <TableCell sx={{fontSize: "0.75rem", border: "2px solid maroon" }}>1</TableCell>
+                    
+                    <TableCell sx={{fontSize: "0.75rem", border: "2px solid maroon"}}>{row.lab_unit}</TableCell>
+                    <TableCell sx={{fontSize: "0.75rem", border: "2px solid maroon"}}>{row.course_unit}</TableCell>
+                    <TableCell sx={{fontSize: "0.75rem", border: "2px solid maroon"}}>
                       {row.program_code} {row.section_description}
                     </TableCell>
                     <TableCell sx={{fontSize: "0.75rem"}}>
@@ -246,7 +274,7 @@ const StudentSchedule = () => {
                     </TableCell>
                   </TableRow>
                 ))}
-                <TableRow>
+                <TableRow sx={{fontSize: "0.75rem", border: "2px solid maroon"}}>
                   <TableCell colSpan={3} />
                   <TableCell colSpan={2} style={{ fontWeight: '600'}}>
                     Total Units
@@ -569,12 +597,12 @@ const StudentSchedule = () => {
           </tbody>
         </table>
         
-        <Card sx={{ flex: 1 }}>
+        <Card sx={{ flex: 1, border: "2px solid maroon" }}>
           <CardContent>
             <Typography
               variant="h6"
               gutterBottom
-              sx={{ fontWeight: "bold" }}
+              sx={{ fontWeight: "bold", }}
             >
               Event
             </Typography>

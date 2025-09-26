@@ -1224,17 +1224,17 @@ const AssignScheduleToApplicants = () => {
                 return (
                   <TableRow key={person.person_id}>
                     {/* Auto-increment # */}
-                    <TableCell sx={{ textAlign: "center", border: "1px solid maroon", borderLeft: "2px solid maroon", fontSize: "12px" }}>
+                    <TableCell sx={{ textAlign: "center", border: "1px solid maroon",  borderLeft: "2px solid maroon", fontSize: "12px" }}>
                       {indexOfFirstItem + index + 1}
                     </TableCell>
 
                     {/* Applicant ID */}
-                    <TableCell sx={{ textAlign: "center", border: "1px solid maroon", fontSize: "12px" }}>
+                    <TableCell sx={{ textAlign: "center", border: "1px solid maroon", fontSize: "12px", color: "blue" }}>
                       {person.applicant_number ?? "N/A"}
                     </TableCell>
 
                     {/* Applicant Name */}
-                    <TableCell sx={{ textAlign: "left", border: "1px solid maroon", fontSize: "12px" }}>
+                    <TableCell sx={{ textAlign: "left", border: "1px solid maroon", fontSize: "12px", color: "blue"  }}>
                       {`${person.last_name}, ${person.first_name} ${person.middle_name ?? ""} ${person.extension ?? ""}`}
                     </TableCell>
 

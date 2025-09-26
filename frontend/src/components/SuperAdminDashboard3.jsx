@@ -1,4 +1,4 @@
-import React, { useState, useEffect, } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { Button, Box, TextField, Container, Typography, Card, TableContainer, Paper, Table, TableHead, TableRow, TableCell, FormHelperText, FormControl, InputLabel, Select, MenuItem, Modal, FormControlLabel, Checkbox, IconButton } from "@mui/material";
 import { Link, useLocation } from "react-router-dom";
@@ -13,6 +13,7 @@ import ErrorIcon from '@mui/icons-material/Error';
 import { useNavigate } from 'react-router-dom';
 import { motion } from "framer-motion";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
+import ExamPermit from "../components/ExamPermit";
 
 
 
@@ -40,91 +41,91 @@ const Dashboard3 = () => {
     });
 
     // do not alter
-   const location = useLocation();
-     const queryParams = new URLSearchParams(location.search);
-     const queryPersonId = queryParams.get("person_id")?.trim() || "";
- 
- 
- 
-     useEffect(() => {
-         const storedUser = localStorage.getItem("email");
-         const storedRole = localStorage.getItem("role");
-         const loggedInPersonId = localStorage.getItem("person_id");
-         const searchedPersonId = sessionStorage.getItem("admin_edit_person_id");
- 
-         if (!storedUser || !storedRole || !loggedInPersonId) {
-             window.location.href = "/login";
-             return;
-         }
- 
-         setUser(storedUser);
-         setUserRole(storedRole);
- 
-         // Roles that can access
-         const allowedRoles = ["registrar", "applicant", "superadmin"];
-         if (allowedRoles.includes(storedRole)) {
-             // ✅ Always take URL param first
-             const targetId = queryPersonId || searchedPersonId || loggedInPersonId;
- 
-             // Save it so other pages (ECAT, forms) can use it
-             sessionStorage.setItem("admin_edit_person_id", targetId);
- 
-             setUserID(targetId);
-           fetchByPersonId(targetId);
-             return;
-         }
- 
-         window.location.href = "/login";
-     }, [queryPersonId]);
- 
+    const location = useLocation();
+    const queryParams = new URLSearchParams(location.search);
+    const queryPersonId = queryParams.get("person_id")?.trim() || "";
 
-  const fetchByPersonId = async (personID) => {
-    try {
-      const res = await axios.get(`http://localhost:5000/api/person_with_applicant/${personID}`);
-      setPerson(res.data);
-      setSelectedPerson(res.data);
-      if (res.data?.applicant_number) {
-      }
-    } catch (err) {
-      console.error("❌ person_with_applicant failed:", err);
-    }
-  };
 
- 
 
-useEffect(() => {
-    let consumedFlag = false;
+    useEffect(() => {
+        const storedUser = localStorage.getItem("email");
+        const storedRole = localStorage.getItem("role");
+        const loggedInPersonId = localStorage.getItem("person_id");
+        const searchedPersonId = sessionStorage.getItem("admin_edit_person_id");
 
-    const tryLoad = async () => {
-      if (queryPersonId) {
-        await fetchByPersonId(queryPersonId);
-        setExplicitSelection(true);
-        consumedFlag = true;
-        return;
-      }
+        if (!storedUser || !storedRole || !loggedInPersonId) {
+            window.location.href = "/login";
+            return;
+        }
 
-      // fallback only if it's a fresh selection from Applicant List
-      const source = sessionStorage.getItem("admin_edit_person_id_source");
-      const tsStr = sessionStorage.getItem("admin_edit_person_id_ts");
-      const id = sessionStorage.getItem("admin_edit_person_id");
-      const ts = tsStr ? parseInt(tsStr, 10) : 0;
-      const isFresh = source === "applicant_list" && Date.now() - ts < 5 * 60 * 1000;
+        setUser(storedUser);
+        setUserRole(storedRole);
 
-      if (id && isFresh) {
-        await fetchByPersonId(id);
-        setExplicitSelection(true);
-        consumedFlag = true;
-      }
+        // Roles that can access
+        const allowedRoles = ["registrar", "applicant", "superadmin"];
+        if (allowedRoles.includes(storedRole)) {
+            // ✅ Always take URL param first
+            const targetId = queryPersonId || searchedPersonId || loggedInPersonId;
+
+            // Save it so other pages (ECAT, forms) can use it
+            sessionStorage.setItem("admin_edit_person_id", targetId);
+
+            setUserID(targetId);
+            fetchByPersonId(targetId);
+            return;
+        }
+
+        window.location.href = "/login";
+    }, [queryPersonId]);
+
+    const [selectedPerson, setSelectedPerson] = useState(null);
+    const fetchByPersonId = async (personID) => {
+        try {
+            const res = await axios.get(`http://localhost:5000/api/person_with_applicant/${personID}`);
+            setPerson(res.data);
+            setSelectedPerson(res.data);
+            if (res.data?.applicant_number) {
+            }
+        } catch (err) {
+            console.error("❌ person_with_applicant failed:", err);
+        }
     };
 
-    tryLoad().finally(() => {
-      // consume the freshness so it won't auto-load again later
-      if (consumedFlag) {
-        sessionStorage.removeItem("admin_edit_person_id_source");
-        sessionStorage.removeItem("admin_edit_person_id_ts");
-      }
-    });
-  }, [queryPersonId]);
+
+
+    useEffect(() => {
+        let consumedFlag = false;
+
+        const tryLoad = async () => {
+            if (queryPersonId) {
+                await fetchByPersonId(queryPersonId);
+                setExplicitSelection(true);
+                consumedFlag = true;
+                return;
+            }
+
+            // fallback only if it's a fresh selection from Applicant List
+            const source = sessionStorage.getItem("admin_edit_person_id_source");
+            const tsStr = sessionStorage.getItem("admin_edit_person_id_ts");
+            const id = sessionStorage.getItem("admin_edit_person_id");
+            const ts = tsStr ? parseInt(tsStr, 10) : 0;
+            const isFresh = source === "applicant_list" && Date.now() - ts < 5 * 60 * 1000;
+
+            if (id && isFresh) {
+                await fetchByPersonId(id);
+                setExplicitSelection(true);
+                consumedFlag = true;
+            }
+        };
+
+        tryLoad().finally(() => {
+            // consume the freshness so it won't auto-load again later
+            if (consumedFlag) {
+                sessionStorage.removeItem("admin_edit_person_id_source");
+                sessionStorage.removeItem("admin_edit_person_id_ts");
+            }
+        });
+    }, [queryPersonId]);
 
 
 
@@ -186,98 +187,173 @@ useEffect(() => {
 
 
 
+    const divToPrintRef = useRef();
+    const [showPrintView, setShowPrintView] = useState(false);
+
+    const printDiv = () => {
+        const divToPrint = divToPrintRef.current;
+        if (divToPrint) {
+            const newWin = window.open("", "Print-Window");
+            newWin.document.open();
+            newWin.document.write(`
+        <html>
+          <head>
+            <title>Examination Permit</title>
+            <style>
+              @page { size: A4; margin: 0; }
+              body {
+                margin: 0;
+                padding: 0;
+                display: flex;
+                margin-left: "
+                justify-content: center;
+                align-items: center;
+                min-height: 100vh;
+              }
+              .print-container {
+                width: 8.5in;
+                min-height: 11in;
+                margin: auto;
+                background: white;
+              }
+              * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            </style>
+          </head>
+          <body onload="window.print(); setTimeout(() => window.close(), 100);">
+            <div class="print-container">${divToPrint.innerHTML}</div>
+          </body>
+        </html>
+      `);
+            newWin.document.close();
+        }
+    };
+
+
+    const [examPermitError, setExamPermitError] = useState("");
+    const [examPermitModalOpen, setExamPermitModalOpen] = useState(false);
+
+    const handleCloseExamPermitModal = () => {
+        setExamPermitModalOpen(false);
+        setExamPermitError("");
+    };
+
+    const handleExamPermitClick = async () => {
+        try {
+            const res = await axios.get("http://localhost:5000/api/verified-exam-applicants");
+            const verified = res.data.some(a => a.person_id === parseInt(userID));
+
+            if (!verified) {
+                setExamPermitError("❌ You cannot print the Exam Permit until all required documents are verified.");
+                setExamPermitModalOpen(true);
+                return;
+            }
+
+            // ✅ Render permit and print
+            setShowPrintView(true);
+            setTimeout(() => {
+                printDiv();
+                setShowPrintView(false);
+            }, 500);
+        } catch (err) {
+            console.error("Error verifying exam permit eligibility:", err);
+            setExamPermitError("⚠️ Unable to check document verification status right now.");
+            setExamPermitModalOpen(true);
+        }
+    };
+
+
     const links = [
-         { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
-    { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
-    { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
-    { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
-    { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
-    { to: `/admission_services?person_id=${userID}`, label: "Examination Permit" },
+        { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
+        { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
+        { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
+        { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
+        { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
+        { label: "Examination Permit", onClick: handleExamPermitClick }, // ✅
     ];
 
 
-    // 🔒 Disable right-click
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
+    const [canPrintPermit, setCanPrintPermit] = useState(false);
 
-  // 🔒 Block DevTools shortcuts + Ctrl+P silently
-  document.addEventListener('keydown', (e) => {
-    const isBlockedKey =
-      e.key === 'F12' || // DevTools
-      e.key === 'F11' || // Fullscreen
-      (e.ctrlKey && e.shiftKey && (e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'j')) || // Ctrl+Shift+I/J
-      (e.ctrlKey && e.key.toLowerCase() === 'u') || // Ctrl+U (View Source)
-      (e.ctrlKey && e.key.toLowerCase() === 'p');   // Ctrl+P (Print)
+    useEffect(() => {
+        if (!userID) return;
+        axios.get("http://localhost:5000/api/verified-exam-applicants")
+            .then(res => {
+                const verified = res.data.some(a => a.person_id === parseInt(userID));
+                setCanPrintPermit(verified);
+            });
+    }, [userID]);
 
-    if (isBlockedKey) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  });
+
 
 
 
     return (
         <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent" }}>
+     {showPrintView && (
+  <div ref={divToPrintRef} style={{ display: "block" }}>
+    <ExamPermit personId={userID} />   {/* ✅ pass the searched person_id */}
+  </div>
+)}
 
-             {/* Top header: DOCUMENTS SUBMITTED + Search */}
-                                        <Box
-                                            sx={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                alignItems: 'center',
-                                                flexWrap: 'wrap',
-                                                mt: 2,
-                                                mb: 2,
-                                                px: 2,
-                                            }}
-                                        >
-                                            <Typography
-                                                variant="h4"
-                                                sx={{
-                                                    fontWeight: 'bold',
-                                                    color: 'maroon',
-                                                    fontSize: '36px',
-                                                }}
-                                            >
-                                                APPLICANT FORM
-                                            </Typography>
-                            
-                                          
-                                        </Box>
-                                      
-                                        <hr style={{ border: "1px solid #ccc", width: "100%" }} />
-                                        <br />
-                            
-                           
-                                 <TableContainer component={Paper} sx={{ width: '100%', mb: 1 }}>
-                                   <Table>
-                                     <TableHead sx={{ backgroundColor: '#6D2323' }}>
-                                       <TableRow>
-                                         {/* Left cell: Applicant ID */}
-                                         <TableCell sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}>
-                                           Applicant ID:&nbsp;
-                                           <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
-                                             {person?.applicant_number || "N/A"}
-                           
-                                           </span>
-                                         </TableCell>
-                           
-                                         {/* Right cell: Applicant Name */}
-                                         <TableCell
-                                           align="right"
-                                           sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}
-                                         >
-                                           Applicant Name:&nbsp;
-                                           <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
-                                             {person?.last_name?.toUpperCase()}, {person?.first_name?.toUpperCase()}{" "}
-                                             {person?.middle_name?.toUpperCase()} {person?.extension?.toUpperCase() || ""}
-                                           </span>
-                                         </TableCell>
-                                       </TableRow>
-                                     </TableHead>
-                                   </Table>
-                                 </TableContainer>
-            
+            {/* Top header: DOCUMENTS SUBMITTED + Search */}
+            <Box
+                sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    mt: 2,
+                    mb: 2,
+                    px: 2,
+                }}
+            >
+                <Typography
+                    variant="h4"
+                    sx={{
+                        fontWeight: 'bold',
+                        color: 'maroon',
+                        fontSize: '36px',
+                    }}
+                >
+                    APPLICANT FORM
+                </Typography>
+
+
+            </Box>
+
+            <hr style={{ border: "1px solid #ccc", width: "100%" }} />
+            <br />
+
+
+            <TableContainer component={Paper} sx={{ width: '100%', mb: 1 }}>
+                <Table>
+                    <TableHead sx={{ backgroundColor: '#6D2323' }}>
+                        <TableRow>
+                            {/* Left cell: Applicant ID */}
+                            <TableCell sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}>
+                                Applicant ID:&nbsp;
+                                <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
+                                    {person?.applicant_number || "N/A"}
+
+                                </span>
+                            </TableCell>
+
+                            {/* Right cell: Applicant Name */}
+                            <TableCell
+                                align="right"
+                                sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}
+                            >
+                                Applicant Name:&nbsp;
+                                <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
+                                    {person?.last_name?.toUpperCase()}, {person?.first_name?.toUpperCase()}{" "}
+                                    {person?.middle_name?.toUpperCase()} {person?.extension?.toUpperCase() || ""}
+                                </span>
+                            </TableCell>
+                        </TableRow>
+                    </TableHead>
+                </Table>
+            </TableContainer>
+
 
             <Box
                 sx={{
@@ -333,6 +409,7 @@ useEffect(() => {
                 </Box>
             </Box>
 
+            {/* Cards Section */}
             <Box
                 sx={{
                     display: "flex",
@@ -340,14 +417,13 @@ useEffect(() => {
                     gap: 2,
                     mt: 2,
                     pb: 1,
-
                     justifyContent: "center", // Centers all cards horizontally
                 }}
             >
                 {links.map((lnk, i) => (
                     <motion.div
                         key={i}
-                        style={{ flex: "0 0 calc(30% - 16px)" }} // fixed width for consistent centering
+                        style={{ flex: "0 0 calc(30% - 16px)" }}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: i * 0.1, duration: 0.4 }}
@@ -356,26 +432,31 @@ useEffect(() => {
                             sx={{
                                 minHeight: 60,
                                 borderRadius: 2,
-
                                 border: "2px solid #6D2323",
                                 backgroundColor: "#fff",
                                 display: "flex",
                                 flexDirection: "row",
                                 alignItems: "center",
-                                justifyContent: "center", // Centers content inside each card
+                                justifyContent: "center",
                                 textAlign: "center",
                                 p: 1.5,
+                                cursor: "pointer",
                                 "&:hover": {
                                     transform: "scale(1.05)",
                                     transition: "0.3s ease-in-out",
                                 },
                             }}
+                            onClick={() => {
+                                if (lnk.onClick) {
+                                    lnk.onClick();       // ✅ run handler for Examination Permit
+                                } else if (lnk.to) {
+                                    navigate(lnk.to);    // ✅ navigate if it has a `to`
+                                }
+                            }}
                         >
                             <PictureAsPdfIcon sx={{ fontSize: 35, color: "#6D2323", mr: 1.5 }} />
-                            <Link
-                                to={lnk.to}
-                                style={{
-                                    textDecoration: "none",
+                            <Typography
+                                sx={{
                                     color: "#6D2323",
                                     fontFamily: "Arial",
                                     fontWeight: "bold",
@@ -383,11 +464,14 @@ useEffect(() => {
                                 }}
                             >
                                 {lnk.label}
-                            </Link>
+                            </Typography>
                         </Card>
                     </motion.div>
                 ))}
             </Box>
+
+
+
 
             <Container>
 
@@ -529,7 +613,7 @@ useEffect(() => {
                                     required
                                     name="schoolLastAttended"
                                     placeholder="Enter School Last Attended"
-                                    value={person.schoolLastAttended}
+                                    value={person.schoolLastAttended ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.schoolLastAttended}
@@ -546,7 +630,7 @@ useEffect(() => {
                                     size="small"
                                     required
                                     name="schoolAddress"
-                                    value={person.schoolAddress}
+                                    value={person.schoolAddress ?? ""}
                                     onChange={handleChange}
                                     placeholder="Enter your School Address"
                                     onBlur={handleBlur}
@@ -564,7 +648,7 @@ useEffect(() => {
                                     size="small"
                                     name="courseProgram"
                                     required
-                                    value={person.courseProgram}
+                                    value={person.courseProgram ?? ""}
                                     placeholder="Enter your Course Program"
                                     onChange={handleChange}
                                     onBlur={handleBlur}
@@ -590,7 +674,7 @@ useEffect(() => {
                                     size="small"
                                     name="honor"
                                     required
-                                    value={person.honor}
+                                    value={person.honor ?? ""}
                                     placeholder="Enter your Honor"
                                     onChange={handleChange}
                                     onBlur={handleBlur}
@@ -608,7 +692,7 @@ useEffect(() => {
                                     size="small"
                                     required
                                     name="generalAverage"
-                                    value={person.generalAverage}
+                                    value={person.generalAverage ?? ""}
                                     placeholder="Enter your General Average"
                                     onChange={handleChange}
                                     onBlur={handleBlur}
@@ -627,7 +711,7 @@ useEffect(() => {
                                     required
                                     name="yearGraduated"
                                     placeholder="Enter your Year Graduated"
-                                    value={person.yearGraduated}
+                                    value={person.yearGraduated ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.yearGraduated}
@@ -692,7 +776,7 @@ useEffect(() => {
                                     required
                                     name="schoolLastAttended1"
                                     placeholder="Enter School Last Attended"
-                                    value={person.schoolLastAttended1}
+                                    value={person.schoolLastAttended1 ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.schoolLastAttended1}
@@ -711,7 +795,7 @@ useEffect(() => {
                                     required
                                     name="schoolAddress1"
                                     placeholder="Enter your School Address"
-                                    value={person.schoolAddress1}
+                                    value={person.schoolAddress1 ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.schoolAddress1}
@@ -730,7 +814,7 @@ useEffect(() => {
                                     required
                                     name="courseProgram1"
                                     placeholder="Enter your Course Program"
-                                    value={person.courseProgram1}
+                                    value={person.courseProgram1 ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.courseProgram1}
@@ -757,7 +841,7 @@ useEffect(() => {
                                     required
                                     name="honor1"
                                     placeholder="Enter your Honor"
-                                    value={person.honor1}
+                                    value={person.honor1 ?? ""} 
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.honor1}
@@ -776,7 +860,7 @@ useEffect(() => {
                                     required
                                     name="generalAverage1"
                                     placeholder="Enter your General Average"
-                                    value={person.generalAverage1}
+                                    value={person.generalAverage1 ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.generalAverage1}
@@ -795,7 +879,7 @@ useEffect(() => {
                                     required
                                     name="yearGraduated1"
                                     placeholder="Enter your Year Graduated"
-                                    value={person.yearGraduated1}
+                                    value={person.yearGraduated1 ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.yearGraduated1}
@@ -848,6 +932,48 @@ useEffect(() => {
                                 <FormHelperText>This field is required.</FormHelperText>
                             )}
                         </FormControl>
+
+                        <Modal
+                            open={examPermitModalOpen}
+                            onClose={handleCloseExamPermitModal}
+                            aria-labelledby="exam-permit-error-title"
+                            aria-describedby="exam-permit-error-description"
+                        >
+                            <Box
+                                sx={{
+                                    position: "absolute",
+                                    top: "50%",
+                                    left: "50%",
+                                    transform: "translate(-50%, -50%)",
+                                    width: 400,
+                                    bgcolor: "background.paper",
+                                    border: "2px solid #6D2323",
+                                    boxShadow: 24,
+                                    p: 4,
+                                    borderRadius: 2,
+                                    textAlign: "center",
+                                }}
+                            >
+                                <ErrorIcon sx={{ color: "#6D2323", fontSize: 50, mb: 2 }} />
+                                <Typography id="exam-permit-error-title" variant="h6" component="h2" color="maroon">
+                                    Exam Permit Notice
+                                </Typography>
+                                <Typography id="exam-permit-error-description" sx={{ mt: 2 }}>
+                                    {examPermitError}
+                                </Typography>
+                                <Button
+                                    onClick={handleCloseExamPermitModal}
+                                    variant="contained"
+                                    sx={{ mt: 3, backgroundColor: "#6D2323", "&:hover": { backgroundColor: "#8B0000" } }}
+                                >
+                                    Close
+                                </Button>
+                            </Box>
+                        </Modal>
+
+
+
+
 
 
 

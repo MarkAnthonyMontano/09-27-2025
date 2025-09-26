@@ -2066,6 +2066,8 @@ app.put("/api/person/:id", async (req, res) => {
 });
 
 
+
+
 app.post("/api/person/import", upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
@@ -10478,6 +10480,108 @@ app.get("/api/interviewers", async (req, res) => {
   }
 });
 
+// 09/26/2025
+
+
+// GET person details by student_number (Enrollment DB)
+app.get("/api/person_id/:student_number", async (req, res) => {
+  try {
+    const [rows] = await db3.query(
+      `SELECT 
+         p.*,
+         sn.student_number
+       FROM student_numbering_table sn
+       JOIN person_table p ON p.person_id = sn.person_id
+       WHERE sn.student_number = ?`,
+      [req.params.student_number]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ message: "Person not found" });
+    }
+
+    res.json(rows[0]); // return full person data + student_number
+  } catch (err) {
+    console.error("Error fetching person by student_number:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+
+// ✅ NEW: Get persons (Enrollment DB) with student_number
+app.get("/api/enrollment_upload_documents", async (req, res) => {
+  try {
+    const [persons] = await db3.query(`
+      SELECT 
+        p.person_id,
+        p.first_name,
+        p.middle_name,
+        p.last_name,
+        p.profile_img,
+        p.height,
+        p.generalAverage,
+        p.emailAddress,
+        sn.student_number
+      FROM person_table p
+      LEFT JOIN student_numbering_table sn ON p.person_id = sn.person_id
+    `);
+
+    res.status(200).json(persons);
+  } catch (error) {
+    console.error("❌ Error fetching enrollment upload documents:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
+// ✅ Get person by person_id (Enrollment DB)
+app.get("/api/enrollment_person/:person_id", async (req, res) => {
+  try {
+    const [rows] = await db3.query(
+      `SELECT * FROM person_table WHERE person_id = ?`,
+      [req.params.person_id]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ message: "Person not found" });
+    }
+
+    res.json(rows[0]);
+  } catch (err) {
+    console.error("Error fetching enrollment person:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// ✅ Update person (Enrollment DB) safely
+app.put("/api/enrollment_person/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    // Remove person_id from payload
+    delete updates.person_id;
+
+    // If nothing left, just skip
+    const fields = Object.keys(updates);
+    if (fields.length === 0) {
+      return res.json({ message: "No valid fields to update, skipping." });
+    }
+
+    // Build SET clause dynamically
+    const setClause = fields.map(field => `${field} = ?`).join(", ");
+    const values = fields.map(field => updates[field]);
+
+    await db3.query(
+      `UPDATE person_table SET ${setClause} WHERE person_id = ?`,
+      [...values, id]
+    );
+
+    res.json({ message: "Enrollment person updated successfully" });
+  } catch (err) {
+    console.error("❌ Error updating enrollment person:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 
 
 http.listen(5000, () => {

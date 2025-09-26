@@ -13,6 +13,7 @@ import ErrorIcon from '@mui/icons-material/Error';
 import { useNavigate } from 'react-router-dom';
 import { motion } from "framer-motion";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
+import ExamPermit from "../components/ExamPermit";
 
 
 const Dashboard2 = () => {
@@ -32,7 +33,7 @@ const Dashboard2 = () => {
 
     const location = useLocation();
     const queryParams = new URLSearchParams(location.search);
-    const queryPersonId = queryParams.get("person_id")?.trim() || "";
+    const queryPersonId = queryParams.get("person_id")?.trim() ?? "";
 
 
 
@@ -60,7 +61,7 @@ const Dashboard2 = () => {
             sessionStorage.setItem("admin_edit_person_id", targetId);
 
             setUserID(targetId);
-           fetchByPersonId(targetId);
+            fetchByPersonId(targetId);
             return;
         }
 
@@ -68,6 +69,7 @@ const Dashboard2 = () => {
     }, [queryPersonId]);
 
 
+    const [selectedPerson, setSelectedPerson] = useState(null);
 
     const fetchByPersonId = async (personID) => {
         try {
@@ -233,33 +235,102 @@ const Dashboard2 = () => {
     const [soloParentChoice, setSoloParentChoice] = useState("");
 
 
+    const divToPrintRef = useRef();
+    const [showPrintView, setShowPrintView] = useState(false);
+
+    const printDiv = () => {
+        const divToPrint = divToPrintRef.current;
+        if (divToPrint) {
+            const newWin = window.open("", "Print-Window");
+            newWin.document.open();
+            newWin.document.write(`
+        <html>
+          <head>
+            <title>Examination Permit</title>
+            <style>
+              @page { size: A4; margin: 0; }
+              body {
+                margin: 0;
+                padding: 0;
+                display: flex;
+                margin-left: "
+                justify-content: center;
+                align-items: center;
+                min-height: 100vh;
+              }
+              .print-container {
+                width: 8.5in;
+                min-height: 11in;
+                margin: auto;
+                background: white;
+              }
+              * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            </style>
+          </head>
+          <body onload="window.print(); setTimeout(() => window.close(), 100);">
+            <div class="print-container">${divToPrint.innerHTML}</div>
+          </body>
+        </html>
+      `);
+            newWin.document.close();
+        }
+    };
+
+
+    const [examPermitError, setExamPermitError] = useState("");
+    const [examPermitModalOpen, setExamPermitModalOpen] = useState(false);
+
+    const handleCloseExamPermitModal = () => {
+        setExamPermitModalOpen(false);
+        setExamPermitError("");
+    };
+
+    const handleExamPermitClick = async () => {
+        try {
+            const res = await axios.get("http://localhost:5000/api/verified-exam-applicants");
+            const verified = res.data.some(a => a.person_id === parseInt(userID));
+
+            if (!verified) {
+                setExamPermitError("❌ You cannot print the Exam Permit until all required documents are verified.");
+                setExamPermitModalOpen(true);
+                return;
+            }
+
+            // ✅ Render permit and print
+            setShowPrintView(true);
+            setTimeout(() => {
+                printDiv();
+                setShowPrintView(false);
+            }, 500);
+        } catch (err) {
+            console.error("Error verifying exam permit eligibility:", err);
+            setExamPermitError("⚠️ Unable to check document verification status right now.");
+            setExamPermitModalOpen(true);
+        }
+    };
+
+
     const links = [
-         { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
-    { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
-    { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
-    { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
-    { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
-    { to: `/admission_services?person_id=${userID}`, label: "Examination Permit" },
+        { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
+        { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
+        { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
+        { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
+        { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
+        { label: "Examination Permit", onClick: handleExamPermitClick }, // ✅
     ];
 
 
- // 🔒 Disable right-click
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
+    const [canPrintPermit, setCanPrintPermit] = useState(false);
 
-  // 🔒 Block DevTools shortcuts + Ctrl+P silently
-  document.addEventListener('keydown', (e) => {
-    const isBlockedKey =
-      e.key === 'F12' || // DevTools
-      e.key === 'F11' || // Fullscreen
-      (e.ctrlKey && e.shiftKey && (e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'j')) || // Ctrl+Shift+I/J
-      (e.ctrlKey && e.key.toLowerCase() === 'u') || // Ctrl+U (View Source)
-      (e.ctrlKey && e.key.toLowerCase() === 'p');   // Ctrl+P (Print)
+    useEffect(() => {
+        if (!userID) return;
+        axios.get("http://localhost:5000/api/verified-exam-applicants")
+            .then(res => {
+                const verified = res.data.some(a => a.person_id === parseInt(userID));
+                setCanPrintPermit(verified);
+            });
+    }, [userID]);
 
-    if (isBlockedKey) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  });
 
 
 
@@ -267,6 +338,11 @@ const Dashboard2 = () => {
     // dot not alter
     return (
         <Box sx={{ height: "calc(100vh - 140px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent" }}>
+{showPrintView && (
+  <div ref={divToPrintRef} style={{ display: "block" }}>
+    <ExamPermit personId={userID} />   {/* ✅ pass the searched person_id */}
+  </div>
+)}
 
             {/* Top header: DOCUMENTS SUBMITTED + Search */}
             <Box
@@ -297,34 +373,34 @@ const Dashboard2 = () => {
             <hr style={{ border: "1px solid #ccc", width: "100%" }} />
             <br />
 
-      <TableContainer component={Paper} sx={{ width: '100%', mb: 1 }}>
-        <Table>
-          <TableHead sx={{ backgroundColor: '#6D2323' }}>
-            <TableRow>
-              {/* Left cell: Applicant ID */}
-              <TableCell sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}>
-                Applicant ID:&nbsp;
-                <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
-                  {person?.applicant_number || "N/A"}
+            <TableContainer component={Paper} sx={{ width: '100%', mb: 1 }}>
+                <Table>
+                    <TableHead sx={{ backgroundColor: '#6D2323' }}>
+                        <TableRow>
+                            {/* Left cell: Applicant ID */}
+                            <TableCell sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}>
+                                Applicant ID:&nbsp;
+                                <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
+                                    {person?.applicant_number || "N/A"}
 
-                </span>
-              </TableCell>
+                                </span>
+                            </TableCell>
 
-              {/* Right cell: Applicant Name */}
-              <TableCell
-                align="right"
-                sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}
-              >
-                Applicant Name:&nbsp;
-                <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
-                  {person?.last_name?.toUpperCase()}, {person?.first_name?.toUpperCase()}{" "}
-                  {person?.middle_name?.toUpperCase()} {person?.extension?.toUpperCase() || ""}
-                </span>
-              </TableCell>
-            </TableRow>
-          </TableHead>
-        </Table>
-      </TableContainer>
+                            {/* Right cell: Applicant Name */}
+                            <TableCell
+                                align="right"
+                                sx={{ color: 'white', fontSize: '20px', fontFamily: 'Arial Black', border: 'none' }}
+                            >
+                                Applicant Name:&nbsp;
+                                <span style={{ fontFamily: "Arial", fontWeight: "normal", textDecoration: "underline" }}>
+                                    {person?.last_name?.toUpperCase()}, {person?.first_name?.toUpperCase()}{" "}
+                                    {person?.middle_name?.toUpperCase()} {person?.extension?.toUpperCase() || ""}
+                                </span>
+                            </TableCell>
+                        </TableRow>
+                    </TableHead>
+                </Table>
+            </TableContainer>
 
             {/* Top header: DOCUMENTS SUBMITTED + Search */}
 
@@ -386,6 +462,7 @@ const Dashboard2 = () => {
                 </Box>
             </Box>
 
+            {/* Cards Section */}
             <Box
                 sx={{
                     display: "flex",
@@ -393,14 +470,13 @@ const Dashboard2 = () => {
                     gap: 2,
                     mt: 2,
                     pb: 1,
-
                     justifyContent: "center", // Centers all cards horizontally
                 }}
             >
                 {links.map((lnk, i) => (
                     <motion.div
                         key={i}
-                        style={{ flex: "0 0 calc(30% - 16px)" }} // fixed width for consistent centering
+                        style={{ flex: "0 0 calc(30% - 16px)" }}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: i * 0.1, duration: 0.4 }}
@@ -409,26 +485,31 @@ const Dashboard2 = () => {
                             sx={{
                                 minHeight: 60,
                                 borderRadius: 2,
-
                                 border: "2px solid #6D2323",
                                 backgroundColor: "#fff",
                                 display: "flex",
                                 flexDirection: "row",
                                 alignItems: "center",
-                                justifyContent: "center", // Centers content inside each card
+                                justifyContent: "center",
                                 textAlign: "center",
                                 p: 1.5,
+                                cursor: "pointer",
                                 "&:hover": {
                                     transform: "scale(1.05)",
                                     transition: "0.3s ease-in-out",
                                 },
                             }}
+                            onClick={() => {
+                                if (lnk.onClick) {
+                                    lnk.onClick();       // ✅ run handler for Examination Permit
+                                } else if (lnk.to) {
+                                    navigate(lnk.to);    // ✅ navigate if it has a `to`
+                                }
+                            }}
                         >
                             <PictureAsPdfIcon sx={{ fontSize: 35, color: "#6D2323", mr: 1.5 }} />
-                            <Link
-                                to={lnk.to}
-                                style={{
-                                    textDecoration: "none",
+                            <Typography
+                                sx={{
                                     color: "#6D2323",
                                     fontFamily: "Arial",
                                     fontWeight: "bold",
@@ -436,11 +517,12 @@ const Dashboard2 = () => {
                                 }}
                             >
                                 {lnk.label}
-                            </Link>
+                            </Typography>
                         </Card>
                     </motion.div>
                 ))}
             </Box>
+
 
             <Container>
 
@@ -603,7 +685,6 @@ const Dashboard2 = () => {
                                 control={
                                     <Checkbox
                                         name="father_deceased"
-                                        value={person.father_deceased} // 👈 Added value
                                         checked={person.father_deceased === 1}
                                         onChange={(e) => {
                                             const checked = e.target.checked;
@@ -624,6 +705,7 @@ const Dashboard2 = () => {
                             />
                             <br />
 
+
                             {/* Show Father's Info ONLY if not deceased */}
                             {!isFatherDeceased && (
                                 <>
@@ -636,7 +718,7 @@ const Dashboard2 = () => {
                                                 required
                                                 placeholder="Enter Father Last Name"
                                                 name="father_family_name"
-                                                value={person.father_family_name}
+                                                value={person.father_family_name ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.father_family_name} helperText={errors.father_family_name ? "This field is required." : ""}
@@ -650,7 +732,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="father_given_name"
                                                 placeholder="Enter Father First Name"
-                                                value={person.father_given_name}
+                                                value={person.father_given_name ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.father_given_name} helperText={errors.father_given_name ? "This field is required." : ""}
@@ -664,7 +746,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="father_middle_name"
                                                 placeholder="Enter Father Middle Name"
-                                                value={person.father_middle_name}
+                                                value={person.father_middle_name ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.father_middle_name} helperText={errors.father_middle_name ? "This field is required." : ""}
@@ -706,7 +788,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="father_nickname"
                                                 placeholder="Enter Father Nickname"
-                                                value={person.father_nickname}
+                                                value={person.father_nickname ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.father_nickname} helperText={errors.father_nickname ? "This field is required." : ""}
@@ -763,7 +845,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     placeholder="Enter Father Education Level"
                                                     name="father_education_level"
-                                                    value={person.father_education_level}
+                                                    value={person.father_education_level ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.father_education_level}
@@ -778,7 +860,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="father_last_school"
                                                     placeholder="Enter Father Last School"
-                                                    value={person.father_last_school}
+                                                    value={person.father_last_school ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.father_last_school}
@@ -793,7 +875,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="father_course"
                                                     placeholder="Enter Father Course"
-                                                    value={person.father_course}
+                                                    value={person.father_course ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.father_course}
@@ -808,7 +890,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="father_year_graduated"
                                                     placeholder="Enter Father Year Graduated"
-                                                    value={person.father_year_graduated}
+                                                    value={person.father_year_graduated ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.father_year_graduated}
@@ -823,7 +905,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="father_school_address"
                                                     placeholder="Enter Father School Address"
-                                                    value={person.father_school_address}
+                                                    value={person.father_school_address ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.father_school_address}
@@ -849,7 +931,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="father_contact"
                                                 placeholder="Enter Father Contact"
-                                                value={person.father_contact}
+                                                value={person.father_contact ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.father_contact} helperText={errors.father_contact ? "This field is required." : ""}
@@ -862,7 +944,7 @@ const Dashboard2 = () => {
                                                 size="small"
                                                 required
                                                 name="father_occupation"
-                                                value={person.father_occupation}
+                                                value={person.father_occupation ?? ""}
                                                 placeholder="Enter Father Occupation"
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
@@ -877,7 +959,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="father_employer"
                                                 placeholder="Enter Father Employer"
-                                                value={person.father_employer}
+                                                value={person.father_employer ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.father_employer} helperText={errors.father_employer ? "This field is required." : ""}
@@ -892,7 +974,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="father_income"
                                                 placeholder="Enter Father Income"
-                                                value={person.father_income}
+                                                value={person.father_income ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.father_income}
@@ -909,7 +991,7 @@ const Dashboard2 = () => {
                                             required
                                             name="father_email"
                                             placeholder="Enter your Father Email Address (e.g., username@gmail.com)"
-                                            value={person.father_email}
+                                            value={person.father_email ?? ""}
                                             onChange={handleChange}
                                             onBlur={handleBlur}
 
@@ -930,7 +1012,6 @@ const Dashboard2 = () => {
                                 control={
                                     <Checkbox
                                         name="mother_deceased"
-                                        value={person.mother_deceased} // 👈 Added value
                                         checked={person.mother_deceased === 1}
                                         onChange={(e) => {
                                             const checked = e.target.checked;
@@ -951,6 +1032,7 @@ const Dashboard2 = () => {
                             />
                             <br />
 
+
                             {/* Show Mother's Info ONLY if not deceased */}
                             {!isMotherDeceased && (
                                 <>
@@ -963,7 +1045,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_family_name"
                                                 placeholder="Enter your Mother Last Name"
-                                                value={person.mother_family_name}
+                                                value={person.mother_family_name ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_family_name}
@@ -979,7 +1061,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_given_name"
                                                 placeholder="Enter your Mother First Name"
-                                                value={person.mother_given_name}
+                                                value={person.mother_given_name ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_given_name}
@@ -995,7 +1077,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_middle_name"
                                                 placeholder="Enter your Mother Middle Name"
-                                                value={person.mother_middle_name}
+                                                value={person.mother_middle_name ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_middle_name}
@@ -1039,7 +1121,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_nickname"
                                                 placeholder="Enter your Mother Nickname"
-                                                value={person.mother_nickname}
+                                                value={person.mother_nickname ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_nickname}
@@ -1096,7 +1178,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="mother_education_level"
                                                     placeholder="Enter your Mother Education Level"
-                                                    value={person.mother_education_level}
+                                                    value={person.mother_education_level ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.mother_education_level}
@@ -1111,7 +1193,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="mother_last_school"
                                                     placeholder="Enter your Mother Last School Attended"
-                                                    value={person.mother_last_school}
+                                                    value={person.mother_last_school ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.mother_last_school}
@@ -1126,7 +1208,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="mother_course"
                                                     placeholder="Enter your Mother Course"
-                                                    value={person.mother_course}
+                                                    value={person.mother_course ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.mother_course}
@@ -1141,7 +1223,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="mother_year_graduated"
                                                     placeholder="Enter your Mother Year Graduated"
-                                                    value={person.mother_year_graduated}
+                                                    value={person.mother_year_graduated ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.mother_year_graduated}
@@ -1156,7 +1238,7 @@ const Dashboard2 = () => {
                                                     size="small"
                                                     name="mother_school_address"
                                                     placeholder="Enter your Mother School Address"
-                                                    value={person.mother_school_address}
+                                                    value={person.mother_school_address ?? ""}
                                                     onChange={handleChange}
                                                     onBlur={handleBlur}
                                                     error={errors.mother_school_address}
@@ -1181,7 +1263,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_contact"
                                                 placeholder="Enter your Mother Contact"
-                                                value={person.mother_contact}
+                                                value={person.mother_contact ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_contact} helperText={errors.mother_contact ? "This field is required." : ""}
@@ -1195,7 +1277,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_occupation"
                                                 placeholder="Enter your Mother Occupation"
-                                                value={person.mother_occupation}
+                                                value={person.mother_occupation ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_occupation} helperText={errors.mother_occupation ? "This field is required." : ""}
@@ -1209,7 +1291,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_employer"
                                                 placeholder="Enter your Mother Employer"
-                                                value={person.mother_employer}
+                                                value={person.mother_employer ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_employer} helperText={errors.mother_employer ? "This field is required." : ""}
@@ -1225,7 +1307,7 @@ const Dashboard2 = () => {
                                                 required
                                                 name="mother_income"
                                                 placeholder="Enter your Mother Income"
-                                                value={person.mother_income}
+                                                value={person.mother_income ?? ""}
                                                 onChange={handleChange}
                                                 onBlur={handleBlur}
                                                 error={errors.mother_income}
@@ -1242,7 +1324,7 @@ const Dashboard2 = () => {
                                             required
                                             name="mother_email"
                                             placeholder="Enter your Mother Email Address (e.g., username@gmail.com)"
-                                            value={person.mother_email}
+                                            value={person.mother_email ?? ""}
                                             onChange={handleChange}
                                             onBlur={handleBlur}
 
@@ -1300,7 +1382,7 @@ const Dashboard2 = () => {
                                     required
                                     name="guardian_family_name"
                                     placeholder="Enter your Guardian Family Name"
-                                    value={person.guardian_family_name}
+                                    value={person.guardian_family_name ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={!!errors.guardian_family_name}
@@ -1317,7 +1399,7 @@ const Dashboard2 = () => {
                                     required
                                     name="guardian_given_name"
                                     placeholder="Enter your Guardian First Name"
-                                    value={person.guardian_given_name}
+                                    value={person.guardian_given_name ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={!!errors.guardian_given_name}
@@ -1334,7 +1416,7 @@ const Dashboard2 = () => {
                                     required
                                     name="guardian_middle_name"
                                     placeholder="Enter your Guardian Middle Name"
-                                    value={person.guardian_middle_name}
+                                    value={person.guardian_middle_name ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={!!errors.guardian_middle_name}
@@ -1380,7 +1462,7 @@ const Dashboard2 = () => {
                                     required
                                     name="guardian_nickname"
                                     placeholder="Enter your Guardian Nickname"
-                                    value={person.guardian_nickname}
+                                    value={person.guardian_nickname ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={!!errors.guardian_nickname}
@@ -1401,7 +1483,7 @@ const Dashboard2 = () => {
                                 required
                                 name="guardian_address"
                                 placeholder="Enter your Guardian Address"
-                                value={person.guardian_address}
+                                value={person.guardian_address ?? ""}
                                 onChange={handleChange}
                                 onBlur={handleBlur}
                                 error={errors.guardian_address}
@@ -1418,7 +1500,7 @@ const Dashboard2 = () => {
                                     required
                                     name="guardian_contact"
                                     placeholder="Enter your Guardian Contact Number"
-                                    value={person.guardian_contact}
+                                    value={person.guardian_contact ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
                                     error={errors.guardian_contact} helperText={errors.guardian_contact ? "This field is required." : ""}
@@ -1433,7 +1515,7 @@ const Dashboard2 = () => {
                                     required
                                     name="guardian_email"
                                     placeholder="Enter your Guardian Email Address (e.g., username@gmail.com)"
-                                    value={person.guardian_email}
+                                    value={person.guardian_email ?? ""}
                                     onChange={handleChange}
                                     onBlur={handleBlur}
 
@@ -1471,6 +1553,50 @@ const Dashboard2 = () => {
                                 )}
                             </FormControl>
                         </Box>
+
+
+
+                        <Modal
+                            open={examPermitModalOpen}
+                            onClose={handleCloseExamPermitModal}
+                            aria-labelledby="exam-permit-error-title"
+                            aria-describedby="exam-permit-error-description"
+                        >
+                            <Box
+                                sx={{
+                                    position: "absolute",
+                                    top: "50%",
+                                    left: "50%",
+                                    transform: "translate(-50%, -50%)",
+                                    width: 400,
+                                    bgcolor: "background.paper",
+                                    border: "2px solid #6D2323",
+                                    boxShadow: 24,
+                                    p: 4,
+                                    borderRadius: 2,
+                                    textAlign: "center",
+                                }}
+                            >
+                                <ErrorIcon sx={{ color: "#6D2323", fontSize: 50, mb: 2 }} />
+                                <Typography id="exam-permit-error-title" variant="h6" component="h2" color="maroon">
+                                    Exam Permit Notice
+                                </Typography>
+                                <Typography id="exam-permit-error-description" sx={{ mt: 2 }}>
+                                    {examPermitError}
+                                </Typography>
+                                <Button
+                                    onClick={handleCloseExamPermitModal}
+                                    variant="contained"
+                                    sx={{ mt: 3, backgroundColor: "#6D2323", "&:hover": { backgroundColor: "#8B0000" } }}
+                                >
+                                    Close
+                                </Button>
+                            </Box>
+                        </Modal>
+
+
+
+
 
 
                         <Box display="flex" justifyContent="space-between" mt={4}>

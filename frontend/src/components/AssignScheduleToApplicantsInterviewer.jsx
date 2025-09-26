@@ -1362,6 +1362,7 @@ Please bring the following requirements:`
                                                 textAlign: "center",
                                                 border: "1px solid maroon",
                                                 fontSize: "12px",
+                                                 color: "blue"
                                             }}
                                         >
                                             {applicantId ?? "N/A"}
@@ -1373,6 +1374,7 @@ Please bring the following requirements:`
                                                 textAlign: "left",
                                                 border: "1px solid maroon",
                                                 fontSize: "12px",
+                                                color: "blue"
                                             }}
                                         >
                                             {`${person.last_name}, ${person.first_name} ${person.middle_name ?? ""} ${person.extension ?? ""}`}
